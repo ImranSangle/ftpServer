@@ -43,7 +43,6 @@ bool load_user_data() {
             j_users = json::parse(input);
             input.close();
         } else {
-            LOG("Error: Failed to open users data file!");
             return false;
         }
 

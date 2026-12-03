@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cstddef>
+#include <cstring>
 #include <filesystem>
 #include <functional>
 #include <iostream>
@@ -19,6 +20,7 @@
 #include "sockets.h"
 #include "stringFunctions.h"
 #include "users.h"
+#include "setup.h"
 
 #define DATA_START_PORT 3001
 #define DATA_END_PORT 3101
@@ -635,13 +637,16 @@ void session_thread(std::unique_ptr<Client> client) {
     LOG("closing session_thread..");
 }
 
-int main() {
+int main(int argc, char* argv[]) {
+
+    if(argc > 1 && strcmp(argv[1], "setup") == 0 || !load_user_data()){
+      setup();
+      return 0;
+    }
 
 #ifdef _WIN64
     load_wsa();
 #endif
-
-    load_user_data();
 
     ServerSocket socket(3000);
 

@@ -30,16 +30,17 @@ src/stringFunctions.cpp
 src/rfc_959.cpp
 src/rfc_3659.cpp
 src/users.cpp
+src/setup.cpp
 ${OSFILES})
 
 if(WIN32)
 target_include_directories(ftpServer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/os/windows/include)
-target_link_libraries(ftpServer PRIVATE ws2_32 sodium)
+target_link_libraries(ftpServer PRIVATE ws2_32 sodium ncursesw)
 endif()
 
 if(LINUX OR ANDROID)
 target_include_directories(ftpServer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/os/linux/include)
-target_link_libraries(ftpServer PRIVATE sodium)
+target_link_libraries(ftpServer PRIVATE sodium ncurses)
 endif()
 
 install(TARGETS ftpServer DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/bin)
