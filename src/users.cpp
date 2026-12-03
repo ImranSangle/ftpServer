@@ -37,7 +37,7 @@ bool load_user_data() {
 
     if (env != nullptr) {
 
-        std::ifstream input(std::string(env) + "/.config/iftp/iftp_users.json", std::ios::binary);
+        std::ifstream input(std::string(env) + "/.config/imu-ftp/imu-ftp_users.json", std::ios::binary);
 
         if (input.is_open()) {
             j_users = json::parse(input);
