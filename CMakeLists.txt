@@ -35,7 +35,7 @@ ${OSFILES})
 
 if(WIN32)
 target_include_directories(ftpServer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/os/windows/include)
-target_link_libraries(ftpServer PRIVATE ws2_32 sodium ncursesw)
+target_link_libraries(ftpServer PRIVATE ws2_32 iphlpapi sodium ncursesw)
 endif()
 
 if(LINUX OR ANDROID)

@@ -3,6 +3,8 @@
 #include <unistd.h>
 #include <vector>
 
+#include "sockets.h"
+
 enum OPTION {
     IP_ADDRESS,
     PORT,
@@ -11,7 +13,7 @@ enum OPTION {
     EXIT
 };
 
-static std::string selector(const char* title,const std::vector<std::string>& list) {
+static std::string selector(const char* title, const std::vector<std::string>& list) {
 
     int termH, termW;
     getmaxyx(stdscr, termH, termW);
@@ -31,7 +33,7 @@ static std::string selector(const char* title,const std::vector<std::string>& li
     while (running) {
         werase(win);
         box(win, 0, 0);
-        mvwprintw(win, 0, 3, title);
+        mvwprintw(win, 0, 3, "%s", title);
 
         for (int i = 0; i < numOptions; i++) {
             if (highlight == i) {
@@ -134,13 +136,14 @@ void setup() {
         case ' ':
             if (highlight == EXIT)
                 running = false;
-            if (highlight == IP_ADDRESS){
-                std::vector<std::string> values = {"value1","value2","value3","value4"};
-                selected_ip = selector(" IP Address ",values);
+
+            if (highlight == IP_ADDRESS) {
+                selected_ip = selector(" IP Address ", get_interface_info());
             }
-            if(highlight == USERS){
-               std::vector<std::string> users = {"user1","user2","user3","user4","user5"};
-               selector(" Users ",users);
+
+            if (highlight == USERS) {
+                std::vector<std::string> users = {"user1", "user2", "user3", "user4", "user5"};
+                selector(" Users ", users);
             }
             break;
         case 27: // ESC key

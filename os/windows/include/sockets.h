@@ -1,9 +1,11 @@
 #pragma once
 
 #include <_timeval.h>
+#include <winsock2.h>
+#include <iphlpapi.h>
 #include <memory>
 #include <string>
-#include <winsock2.h>
+#include <vector>
 
 class Client {
 
@@ -53,3 +55,5 @@ class ServerSocket {
 };
 
 std::string getIpAddress();
+
+std::vector<std::string> get_interface_info();

@@ -4,6 +4,8 @@
 #include <random>
 #include <set>
 #include <stdexcept>
+#include <string>
+#include <vector>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
@@ -227,4 +229,48 @@ std::string getIpAddress() {
     }
 
     return ipAddr;
+}
+
+std::vector<std::string> get_interface_info() {
+
+    // 1. Allocate buffer (15 KB is the Microsoft-recommended starting size)
+    ULONG bufLen = 15000;
+    std::vector<BYTE> buffer(bufLen);
+    PIP_ADAPTER_ADDRESSES pAddresses = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data());
+
+    // 2. Request only IPv4 addresses (AF_INET) and skip unnecessary data
+    ULONG flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    DWORD ret = GetAdaptersAddresses(AF_INET, flags, nullptr, pAddresses, &bufLen);
+
+    if (ret == ERROR_BUFFER_OVERFLOW) {
+        buffer.resize(bufLen);
+        pAddresses = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(buffer.data());
+        ret = GetAdaptersAddresses(AF_INET, flags, nullptr, pAddresses, &bufLen);
+    }
+
+    if (ret != NO_ERROR) {
+        std::cerr << "GetAdaptersAddresses failed: " << ret << "\n";
+        throw std::runtime_error("Failed to get interface's information");
+    }
+
+    std::vector<std::string> interface_list;
+
+    // 3. Loop through each adapter and its unicast IPv4 addresses
+    char ipStr[INET_ADDRSTRLEN];
+    for (PIP_ADAPTER_ADDRESSES adapter = pAddresses; adapter != nullptr; adapter = adapter->Next) {
+
+        for (PIP_ADAPTER_UNICAST_ADDRESS unicast = adapter->FirstUnicastAddress; unicast != nullptr; unicast = unicast->Next) {
+
+            if (unicast->Address.lpSockaddr->sa_family == AF_INET) {
+                sockaddr_in* ipv4 = reinterpret_cast<sockaddr_in*>(unicast->Address.lpSockaddr);
+                inet_ntop(AF_INET, &(ipv4->sin_addr), ipStr, sizeof(ipStr));
+
+                // FriendlyName is a wide string (e.g., L"Wi-Fi", L"Ethernet")
+                interface_list.emplace_back(ipStr);
+            }
+
+        }
+    }
+
+    return interface_list;
 }
