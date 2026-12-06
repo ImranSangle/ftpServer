@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <functional>
@@ -12,6 +13,7 @@
 #include <thread>
 #include <utility>
 
+#include "config.h"
 #include "log.h"
 #include "macros.h"
 #include "os_common.h"
@@ -24,6 +26,8 @@
 
 #define DATA_START_PORT 3001
 #define DATA_END_PORT 3101
+
+static Config configurations;
 
 // status codes--------------------------------------------
 static const char* ready = "220 service ready for new user\r\n";
@@ -47,6 +51,8 @@ static const char* rn_error = "503 Can't find the file which has to be renamed.\
 static const char* relog = "503 Log in with user first\r\n";
 static const char* cant_open_data_conn = "425 Can't open data connection.\r\n";
 static const char* authentication_failed = "530 Authentication failed.\r\n";
+
+std::string path_home;
 
 std::string make_absolute_path(const Browze& browser, const std::string& l_path) {
 
@@ -143,7 +149,7 @@ void getDataClient(std::unique_ptr<Client>& client, const std::unique_ptr<Server
     }
 }
 
-void SocketsPointerCleaner(Client** dataClient, ServerSocket** dataSocket) {
+void SocketsPointerCleaner(Client** dataClient, ServerSocket** dataSocket) { //depreciated, to be removed in future commmit
 
     if (*dataClient != nullptr) {
         LOG("dataClient is non null deleting old client");
@@ -161,7 +167,9 @@ void session_thread(std::unique_ptr<Client> client) {
 
     std::unique_ptr<ServerSocket> dataSocket;
     std::unique_ptr<Client> dataClient;
-    int port;
+    int passive_port_start = std::stoi(configurations.passive_port_start);
+    int passive_port_end = std::stoi(configurations.passive_port_end);
+    int selected_port;
     size_t offset = 0;
     std::string ipAddress = getIpAddress();
     std::string renameBuffer;
@@ -332,7 +340,7 @@ void session_thread(std::unique_ptr<Client> client) {
             try {
                 dataSocket = std::make_unique<ServerSocket>(DATA_START_PORT, DATA_END_PORT);
                 dataSocket->start();
-                port = dataSocket->getPort();
+                selected_port = dataSocket->getPort();
             } catch (const std::runtime_error& error) {
                 LOG("Failed to create a socket for data connection, Reason: " << error.what());
                 client->write(cant_open_data_conn);
@@ -343,8 +351,8 @@ void session_thread(std::unique_ptr<Client> client) {
             LOG("mutex locked from PASV and sent to getDataClient");
             std::thread worker(getDataClient, std::ref(dataClient), std::ref(dataSocket), std::weak_ptr<std::mutex>(mutex));
             worker.detach();
-            int p1 = port / 256;
-            int p2 = port % 256;
+            int p1 = selected_port / 256;
+            int p2 = selected_port % 256;
             client->write((std::string(passiveMode) + "(" + ipAddress + "," + std::to_string(p1) + "," + std::to_string(p2) + ")\r\n").c_str());
 
         } else if (command == "NLST") {
@@ -532,7 +540,7 @@ void session_thread(std::unique_ptr<Client> client) {
             try {
                 dataSocket = std::make_unique<ServerSocket>(DATA_START_PORT, DATA_END_PORT);
                 dataSocket->start();
-                port = dataSocket->getPort();
+                selected_port = dataSocket->getPort();
             } catch (const std::runtime_error& error) {
                 LOG("Failed to create a socket for data connection, Reason: " << error.what());
                 client->write(cant_open_data_conn);
@@ -543,7 +551,7 @@ void session_thread(std::unique_ptr<Client> client) {
             LOG("mutex locked from EPSV and sent to getDataClient");
             std::thread worker(getDataClient, std::ref(dataClient), std::ref(dataSocket), std::weak_ptr<std::mutex>(mutex));
             worker.detach();
-            client->write((std::string(ePassiveMode) + std::to_string(port) + std::string("|)\r\n")).c_str());
+            client->write((std::string(ePassiveMode) + std::to_string(selected_port) + std::string("|)\r\n")).c_str());
 
             //-------------------------------------------RFC_3659-------------------------------------------------------
 
@@ -639,8 +647,18 @@ void session_thread(std::unique_ptr<Client> client) {
 
 int main(int argc, char* argv[]) {
 
+    const char* get_home = std::getenv("HOME");
+
+    if(get_home == nullptr){
+      throw std::runtime_error("Error: HOME environment variable not set!");
+    }
+
+    path_home = get_home;
+
+    load_config(configurations);
+
     if(argc > 1 && strcmp(argv[1], "setup") == 0 || !load_user_data()){
-      setup();
+      setup(configurations);
       return 0;
     }
 
@@ -648,7 +666,7 @@ int main(int argc, char* argv[]) {
     load_wsa();
 #endif
 
-    ServerSocket socket(3000);
+    ServerSocket socket(std::stoi(configurations.port));
 
     socket.start();
 

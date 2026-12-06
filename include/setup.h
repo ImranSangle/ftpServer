@@ -1,3 +1,5 @@
 #pragma once
 
-void setup();
+#include "config.h"
+
+void setup(Config& r_config);

@@ -31,6 +31,7 @@ src/rfc_959.cpp
 src/rfc_3659.cpp
 src/users.cpp
 src/setup.cpp
+src/config.cpp
 ${OSFILES})
 
 if(WIN32)

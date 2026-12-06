@@ -5,6 +5,8 @@
 #include "macros.h"
 #include "stringFunctions.h"
 
+#define USERS_PATH "/.config/imu-ftp/imu-ftp_users.json"
+
 struct User {
     std::string username;
     std::string password;

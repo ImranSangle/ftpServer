@@ -3,6 +3,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "config.h"
 #include "sockets.h"
 
 enum OPTION {
@@ -71,7 +72,7 @@ static std::string selector(const char* title, const std::vector<std::string>& l
     return "";
 };
 
-void setup() {
+void setup(Config& r_config) {
 
     initscr();
     cbreak();
@@ -92,16 +93,14 @@ void setup() {
     const int numOptions = 5;
     bool running = true;
 
-    std::string selected_ip = "";
-
     while (running) {
         werase(win);                        // Clear window buffer
         box(win, 0, 0);                     // Draw border
         mvwprintw(win, 0, 2, " Settings "); // Window title
 
         // Build display strings dynamically based on current state
-        std::vector<std::string> items = {"Ip Adddress : " + selected_ip,
-                                          "Port :", "Passive Ports : ",
+        std::vector<std::string> items = {"Ip Adddress : " + r_config.ipAddress,
+                                          "Port : " + r_config.port, "Passive Ports : " + r_config.passive_port_start + "-" + r_config.passive_port_end,
                                           "Users : Click to edit",
                                           "Save & Exit"};
 
@@ -138,7 +137,7 @@ void setup() {
                 running = false;
 
             if (highlight == IP_ADDRESS) {
-                selected_ip = selector(" IP Address ", get_interface_info());
+                r_config.ipAddress = selector(" IP Address ", get_interface_info());
             }
 
             if (highlight == USERS) {
