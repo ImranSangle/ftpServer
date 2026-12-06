@@ -54,6 +54,6 @@ class ServerSocket {
     ~ServerSocket();
 };
 
-std::string getIpAddress();
+std::string getIpAddress(); // :todo will be removed in future commit 
 
 std::vector<std::string> get_interface_info();

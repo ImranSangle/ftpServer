@@ -197,7 +197,7 @@ ServerSocket::~ServerSocket() {
     LOG("server with port " << this->port << " destroyed");
 }
 
-std::string getIpAddress() {
+std::string getIpAddress() { // :todo will be removed in future commit
 
     char hostname[256];
 

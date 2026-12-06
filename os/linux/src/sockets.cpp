@@ -10,6 +10,7 @@
 #include <string>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <vector>
 
 #include "log.h"
 
@@ -200,7 +201,7 @@ ServerSocket::~ServerSocket() {
     LOG("server with port " << this->port << " destroyed");
 }
 
-std::string getIpAddress() {
+std::string getIpAddress() { // todo: will be removed in future commit
 
     struct ifaddrs* ifAddrStruct = NULL;
     struct ifaddrs* ifa = NULL;
@@ -237,4 +238,35 @@ std::string getIpAddress() {
     }
 
     return ipAddress;
+}
+
+std::vector<std::string> get_interface_info() {
+
+    struct ifaddrs* ifAddrStruct = NULL;
+    struct ifaddrs* ifa = NULL;
+    void* tmpAddrPtr = NULL;
+    std::vector<std::string> interface_list;
+
+    getifaddrs(&ifAddrStruct);
+
+    for (ifa = ifAddrStruct; ifa != NULL; ifa = ifa->ifa_next) {
+
+        if (ifa->ifa_addr->sa_family == AF_INET && (ifa->ifa_flags & IFF_UP)) {
+
+            tmpAddrPtr = &((struct sockaddr_in*)ifa->ifa_addr)->sin_addr;
+            char addressBuffer[INET_ADDRSTRLEN];
+
+            inet_ntop(AF_INET, tmpAddrPtr, addressBuffer, INET_ADDRSTRLEN);
+
+            std::string ipBuffer = ifa->ifa_name;
+
+            interface_list.emplace_back(addressBuffer);
+        }
+    }
+
+    if (ifAddrStruct != NULL) {
+        freeifaddrs(ifAddrStruct);
+    }
+
+    return interface_list;
 }
