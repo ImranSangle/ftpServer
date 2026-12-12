@@ -11,6 +11,6 @@ struct Config {
     std::string passive_port_end;
 };
 
-void load_config(Config& r_config);
+bool load_config(Config& r_config);
 
 void save_config(const Config& l_config);

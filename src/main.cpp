@@ -19,10 +19,10 @@
 #include "os_common.h"
 #include "rfc_3659.h"
 #include "rfc_959.h"
+#include "setup.h"
 #include "sockets.h"
 #include "stringFunctions.h"
 #include "users.h"
-#include "setup.h"
 
 #define DATA_START_PORT 3001
 #define DATA_END_PORT 3101
@@ -149,7 +149,7 @@ void getDataClient(std::unique_ptr<Client>& client, const std::unique_ptr<Server
     }
 }
 
-void SocketsPointerCleaner(Client** dataClient, ServerSocket** dataSocket) { //depreciated, to be removed in future commmit
+void SocketsPointerCleaner(Client** dataClient, ServerSocket** dataSocket) { // depreciated, to be removed in future commmit
 
     if (*dataClient != nullptr) {
         LOG("dataClient is non null deleting old client");
@@ -649,17 +649,19 @@ int main(int argc, char* argv[]) {
 
     const char* get_home = std::getenv("HOME");
 
-    if(get_home == nullptr){
-      throw std::runtime_error("Error: HOME environment variable not set!");
+    if (get_home == nullptr) {
+        throw std::runtime_error("Error: HOME environment variable not set!");
     }
 
     path_home = get_home;
 
-    load_config(configurations);
+    bool lur = load_user_data();
 
-    if(argc > 1 && strcmp(argv[1], "setup") == 0 || !load_user_data()){
-      setup(configurations);
-      return 0;
+    bool lcr = load_config(configurations);
+
+    if (argc > 1 && strcmp(argv[1], "setup") == 0 || !lur || !lcr) {
+        setup(configurations);
+        return 0;
     }
 
 #ifdef _WIN64

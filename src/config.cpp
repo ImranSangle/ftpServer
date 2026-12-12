@@ -8,7 +8,7 @@ using namespace nlohmann;
 
 extern std::string path_home;
 
-void load_config(Config& r_config) {
+bool load_config(Config& r_config) {
 
     std::ifstream input(path_home + CONFIG_PATH, std::ios::binary);
 
@@ -27,7 +27,11 @@ void load_config(Config& r_config) {
         }
 
         input.close();
+
+        return true;
     }
+
+    return false;
 }
 
 void save_config(const Config& l_config) {
