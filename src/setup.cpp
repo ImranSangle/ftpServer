@@ -12,7 +12,7 @@ enum OPTION {
     PORT,
     PASSIVE_PORT,
     USERS,
-    EXIT
+    SAVE_EXIT
 };
 
 static std::string selector(const char* title, const std::vector<std::string>& list) {
@@ -77,6 +77,8 @@ static std::string selector(const char* title, const std::vector<std::string>& l
 #define PASSWORD 0b01000000
 
 static std::vector<std::pair<std::string, std::pair<std::string, const uint8_t>>> input_box(const std::string& title, std::vector<std::pair<std::string, std::pair<std::string, const uint8_t>>> inputs) {
+
+    auto unchanged_result = inputs;
 
     int termH, termW;
     getmaxyx(stdscr, termH, termW);
@@ -192,7 +194,7 @@ static std::vector<std::pair<std::string, std::pair<std::string, const uint8_t>>
 
     delwin(win);
 
-    return inputs;
+    return unchanged_result;
 };
 
 void setup(Config& r_config) {
@@ -256,8 +258,10 @@ void setup(Config& r_config) {
             break;
         case 10: // Enter key
         case ' ':
-            if (highlight == EXIT)
+            if (highlight == SAVE_EXIT) {
+                save_config(r_config);
                 running = false;
+            }
 
             if (highlight == IP_ADDRESS) {
                 r_config.ipAddress = selector(" IP Address ", get_interface_info());

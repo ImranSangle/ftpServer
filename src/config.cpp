@@ -34,5 +34,22 @@ bool load_config(Config& r_config) {
     return false;
 }
 
-void save_config(const Config& l_config) {
+bool save_config(const Config& l_config) {
+
+    std::ofstream output(path_home + CONFIG_PATH, std::ios::binary);
+
+    if (output.is_open()) {
+
+        json j_config;
+        j_config["ipAddress"] = l_config.ipAddress;
+        j_config["port"] = l_config.port;
+        j_config["passivePortStart"] = l_config.passive_port_start;
+        j_config["passivePortEnd"] = l_config.passive_port_end;
+
+        output << j_config.dump(4);
+        output.close();
+        return true;
+    }
+
+    return false;
 }

@@ -13,4 +13,4 @@ struct Config {
 
 bool load_config(Config& r_config);
 
-void save_config(const Config& l_config);
+bool save_config(const Config& l_config);
