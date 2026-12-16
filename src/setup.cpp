@@ -159,7 +159,7 @@ static std::vector<std::pair<std::string, std::string>> input_box(const std::str
 
                 if (highlightV == i && ch >= 32 && ch <= 126) {
                     inputs[i].second.push_back(ch);
-                } else if (highlightV == i && ch == KEY_BACKSPACE || ch == 127 || ch == '\b') {
+                } else if (highlightV == i && (ch == KEY_BACKSPACE || ch == 127 || ch == '\b')) {
                     if (inputs[i].second.size() > 0) {
                         inputs[i].second.pop_back();
                     }
