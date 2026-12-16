@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <ncurses/ncurses.h>
 #include <string>
 #include <unistd.h>
@@ -72,7 +73,10 @@ static std::string selector(const char* title, const std::vector<std::string>& l
     return "";
 };
 
-static std::vector<std::pair<std::string, std::string>> input_box(const std::string& title, std::vector<std::pair<std::string, std::string>> inputs) {
+#define NUMBER 0b10000000
+#define PASSWORD 0b01000000
+
+static std::vector<std::pair<std::string, std::pair<std::string, const uint8_t>>> input_box(const std::string& title, std::vector<std::pair<std::string, std::pair<std::string, const uint8_t>>> inputs) {
 
     int termH, termW;
     getmaxyx(stdscr, termH, termW);
@@ -82,6 +86,15 @@ static std::vector<std::pair<std::string, std::string>> input_box(const std::str
     bool running = true;
     int highlightV = 0;
     int highlightH = 0;
+    int ascii_filter_low = 32;
+    int ascii_filter_high = 126;
+    auto make_password_string_lambda = [](const std::string& l) {
+        std::string result;
+        for (int i = 0; i < l.size(); i++) {
+            result.push_back('*');
+        }
+        return result;
+    };
 
     for (int i = 0; i < inputs.size(); i++) {
         if (inputs[i].first.size() > max_lvalue_size)
@@ -109,7 +122,7 @@ static std::vector<std::pair<std::string, std::string>> input_box(const std::str
 
             if (highlightV == i)
                 wattron(win, A_REVERSE);
-            mvwprintw(win, i + 2, max_lvalue_size + 2, ("%-" + std::to_string(inputbox_size) + "s").c_str(), inputs[i].second.c_str());
+            mvwprintw(win, i + 2, max_lvalue_size + 2, ("%-" + std::to_string(inputbox_size) + "s").c_str(), inputs[i].second.second & PASSWORD ? make_password_string_lambda(inputs[i].second.first).c_str() : inputs[i].second.first.c_str());
             if (highlightV == i)
                 wattroff(win, A_REVERSE);
         }
@@ -157,11 +170,19 @@ static std::vector<std::pair<std::string, std::string>> input_box(const std::str
         default:
             for (int i = 0; i < (numOptions - 1); i++) {
 
-                if (highlightV == i && ch >= 32 && ch <= 126) {
-                    inputs[i].second.push_back(ch);
+                if (inputs[i].second.second & NUMBER) {
+                    ascii_filter_low = 48;
+                    ascii_filter_high = 57;
+                } else {
+                    ascii_filter_low = 32;
+                    ascii_filter_high = 127;
+                }
+
+                if (highlightV == i && ch >= ascii_filter_low && ch <= ascii_filter_high) {
+                    inputs[i].second.first.push_back(ch);
                 } else if (highlightV == i && (ch == KEY_BACKSPACE || ch == 127 || ch == '\b')) {
-                    if (inputs[i].second.size() > 0) {
-                        inputs[i].second.pop_back();
+                    if (inputs[i].second.first.size() > 0) {
+                        inputs[i].second.first.pop_back();
                     }
                 }
             }
@@ -243,14 +264,14 @@ void setup(Config& r_config) {
             }
 
             if (highlight == PORT) {
-                r_config.port = input_box(" Input Port ", {{"Port: ", r_config.port}})[0].second;
+                r_config.port = input_box(" Input Port ", {{"Port: ", {r_config.port, NUMBER}}})[0].second.first;
                 werase(stdscr);
                 wrefresh(stdscr);
             }
             if (highlight == PASSIVE_PORT) {
-                auto result = input_box(" Input Passive Port Range ", {{"Port Start: ", r_config.passive_port_start}, {"Port End: ", r_config.passive_port_end}});
-                r_config.passive_port_start = result[0].second;
-                r_config.passive_port_end = result[1].second;
+                auto result = input_box(" Input Passive Port Range ", {{"Port Start: ", {r_config.passive_port_start, NUMBER}}, {"Port End: ", {r_config.passive_port_end, NUMBER}}});
+                r_config.passive_port_start = result[0].second.first;
+                r_config.passive_port_end = result[1].second.first;
                 werase(stdscr);
                 wrefresh(stdscr);
             }
